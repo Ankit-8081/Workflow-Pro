@@ -1,13 +1,13 @@
-# 🚀 Workflow Pro
-### *The Ultimate Cloud-Synced Productivity App with Push Notifications & AI Assistant*
+# Workflow Pro
+A cloud-synced task manager with push notifications and an AI assistant.
 
-**Workflow Pro** is a next-generation task management application built with a sleek, modern aesthetic. Built on a robust offline-first architecture with Firebase cloud synchronization, **real-time push notifications**, and an **AI-powered task assistant**, it delivers seamless productivity wrapped in a fluid, animated UI.
+**Workflow Pro** is an offline-first task manager. Tasks are written to IndexedDB first and synced to Firebase when the device is online. It sends push notifications through Firebase Cloud Functions, and an AI assistant (Gemini 2.5 Flash) turns a goal into a dated task roadmap.
 
-**Live Deployment** → [workflowpro-alpha.vercel.app/](https://workflowpro-alpha.vercel.app/)
+**Live deployment:** [workflowpro-alpha.vercel.app](https://workflowpro-alpha.vercel.app/)
 
 ---
 
-## 🛠️ Tech Stack
+## Tech stack
 
 ![Firebase](https://img.shields.io/badge/Firebase-039BE5?style=for-the-badge&logo=Firebase&logoColor=white)
 ![Cloud Functions](https://img.shields.io/badge/Cloud_Functions-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
@@ -23,166 +23,165 @@
 
 ---
 
-## ✨ Key Features
+## Features
 
-### 🤖 AI Task Assistant
-* **Floating AI Panel**: Tap the ✦ button to open a slide-in AI chat panel
-* **Goal → Roadmap**: Tell the AI your goal (e.g. "I want to learn Java") and it generates a full structured task roadmap with dates, categories, and recurrence
-* **Preview Before Adding**: Review all suggested tasks, remove any you don't want, then add all with one tap
-* **Multi-Turn Conversation**: AI remembers the full session — ask it to modify, extend, or revise the roadmap
-* **Powered by Gemini 2.5 Flash**: Free tier, no proxy needed, runs directly from the browser
+### AI Task Assistant
+* **Floating AI panel**: the ✦ button opens a slide-in chat panel
+* **Goal → roadmap**: describe a goal (e.g. "I want to learn Java") and the AI returns a task roadmap with dates, categories, and recurrence
+* **Preview before adding**: review the suggested tasks, remove the ones you don't want, then add the rest with one tap
+* **Multi-turn conversation**: the AI keeps the session, so you can ask it to change, extend, or revise the roadmap
+* **Gemini 2.5 Flash**: free tier, called through the `geminiProxy` Cloud Function, which holds the API key
 
-### 🔐 Account Security & Recovery
-* **Recovery Email**: Add and verify a real email in Profile → Account for account recovery
-* **OTP Verification**: 6-digit OTP sent to your Gmail via EmailJS to verify your recovery email
-* **Forgot Password Flow**:
+### Account security and recovery
+* **Recovery email**: add and verify a real email under Profile → Account
+* **OTP verification**: a 6-digit OTP is sent through EmailJS to verify the recovery email
+* **Forgot password**:
   1. Enter username → OTP sent to verified recovery email
   2. Enter OTP → new password fields appear
   3. Set new password → automatically logged in
-* **Cloud Function Password Reset**: Firebase Admin SDK securely updates password server-side
-* **Re-authentication**: Current password required before changing password in Profile
-* **Post-Signup Nudge**: Popup after signup encourages adding a recovery email immediately
+* **Cloud Function password reset**: the Firebase Admin SDK updates the password server-side
+* **Re-authentication**: changing the password in Profile requires the current one
+* **Post-signup prompt**: a popup after signup asks for a recovery email
 
-### 👤 Profile & Settings Panel
-* **Slide-In Profile Panel**: Full-featured settings panel that slides in from the right with smooth animation
-* **Avatar System**: Auto-generated avatar from username initial shown in the top nav and panel header
-* **Change Password**: Secure inline password change with re-authentication before applying
-* **Recovery Email Row**: Shows ✓ Verified or ! Unverified badge with OTP verify flow inline
-* **Notification Controls**:
+### Profile and settings panel
+* **Profile panel**: slides in from the right and holds all settings
+* **Avatar**: generated from the username's initial; shown in the top nav and the panel header
+* **Change password**: inline, with re-authentication first
+* **Recovery email row**: a ✓ Verified or ! Unverified badge, with the OTP flow inline
+* **Notification controls**:
   - Toggle daily morning summary on/off
-  - Set your preferred daily summary time (defaults to 7:00 AM)
+  - Set the daily summary time (default 7:00 AM)
   - Toggle 1-hour reminder on/off
   - Toggle 10-minute reminder on/off
-* **App Preferences**:
-  - Dark/Light mode toggle (synced with existing theme system)
-  - Week start day — Sunday or Monday (live-restructures bar graph instantly)
-  - Default task time — pre-fills time field when adding new tasks
-* **Account Actions**: Logout with confirmation, delete account with password verification
-* **Cloud-Persisted Settings**: All preferences saved to `users/{userId}/settings` in Firebase — sync across devices
+* **App preferences**:
+  - Dark/light mode toggle (shares state with the theme toggle in the nav)
+  - Week start day, Sunday or Monday (the bar graph reorders immediately)
+  - Default task time, pre-filled when adding a task
+* **Account actions**: logout with confirmation; account deletion with password check
+* **Cloud-persisted settings**: preferences are saved to `users/{userId}/settings` in Firebase and sync across devices
 
-### 🔁 Recurring Tasks
-* **Repeat Options**: No Repeat, Daily, Weekly, Monthly
-* **Auto-Spawn**: On task completion, next occurrence is automatically created with the correct date
-* **Visual Badges**: 🔁 daily, 📅 weekly, 🗓️ monthly shown on task cards
-* **UTC-Safe Date Logic**: Uses local date parts (not `toISOString()`) to avoid timezone shift bugs
+### Recurring tasks
+* **Repeat options**: none, daily, weekly, monthly
+* **Auto-spawn**: completing a task creates the next occurrence with the correct date
+* **Badges**: 🔁 daily, 📅 weekly, 🗓️ monthly on task cards
+* **Date logic**: uses local date parts instead of `toISOString()`, which shifts dates across timezones
 
-### 🌅 Smart Daily Morning Summary
-* **Configurable Time**: Set your own briefing time (default 7:00 AM)
-* **Smart Body**: Shows up to 5 tasks with times, then "…and N more"
-* **Dual Delivery**: Fires from Firebase Cloud Function (app closed) and `setTimeout` (app open)
-* **Toggleable**: Can be fully disabled from Profile
+### Daily morning summary
+* **Configurable time**: default 7:00 AM
+* **Body**: lists up to 5 tasks with times, then "…and N more"
+* **Two delivery paths**: a Firebase Cloud Function when the app is closed, `setTimeout` when it is open
+* **Optional**: can be turned off in Profile
 
-### 🌐 Offline-First Architecture
-* **Local-First Performance**: All operations write to IndexedDB instantly for zero-latency interaction
-* **Background Sync**: Automatic cloud synchronization when online, with smart queue management for offline changes
-* **Conflict Resolution**: Intelligent merge strategy that preserves both local and server state
-* **Network Status Indicator**: Real-time connection status displayed in the analytics header
-* **Sync Queue Management**: Operations queue locally when offline, auto-process when reconnected
-* **IndexedDB Storage**: Complete task state persistence in browser database
+### Offline-first architecture
+* **Local-first writes**: every operation writes to IndexedDB first, so the UI does not wait on the network
+* **Background sync**: changes made offline are queued and synced when the device reconnects
+* **Conflict resolution**: a merge strategy that keeps both local and server state
+* **Network status**: connection state is shown in the analytics header
+* **IndexedDB storage**: the full task state is stored in the browser
 
-### 🔔 Cloud-Powered Push Notifications
-* **Background Notifications**: Receive task reminders even when the app is closed
-* **Intelligent Scheduling**:
-  - 🌅 **Daily Summary**: Configurable morning briefing of all today's tasks
-  - ⏰ **1-Hour Warning**: 55–65 min window before task is due
-  - ⚡ **10-Minute Warning**: 8–12 min window before task is due
-* **Firebase Cloud Functions**: Serverless backend checks tasks every 5 minutes
-* **Cross-Device Support**: Notifications on desktop, mobile PWA, and tablets
-* **Timezone-Aware**: Runs on Asia/Kolkata (UTC+5:30)
-* **VAPID Authentication**: Secure web push protocol implementation
-* **Auto-Subscribe**: Seamless push subscription on notification permission grant
-* **Stale Subscription Cleanup**: Invalid subscriptions automatically removed (410/404 responses)
+### Push notifications
+* **Background delivery**: reminders arrive when the app is closed
+* **Schedule**:
+  - 🌅 **Daily summary**: morning list of today's tasks, at a configurable time
+  - ⏰ **1-hour warning**: 55–65 min before the task is due
+  - ⚡ **10-minute warning**: 8–12 min before the task is due
+* **Firebase Cloud Functions**: a serverless function checks tasks every 5 minutes
+* **Devices**: desktop, mobile PWA, and tablet
+* **Timezone**: Asia/Kolkata (UTC+5:30)
+* **VAPID**: web push with VAPID authentication
+* **Auto-subscribe**: the app subscribes to push as soon as notification permission is granted
+* **Stale subscriptions**: removed automatically on 410/404 responses
 
-### ⏰ Dual Time Widget
-* **Start → End Time**: Set both start and end times per task with a clean `__:__ → __:__` widget
-* **Flexible Entry**: Start only, end only, or both — all combinations supported
-* **Smart Display**: Shows `(09:00 → 10:30)`, `(start: 09:00)`, or `(end: 10:30)` on task cards
+### Start and end time
+* **Start → end**: each task takes a start and an end time in a `__:__ → __:__` widget
+* **Optional fields**: start only, end only, or both
+* **Display**: task cards show `(09:00 → 10:30)`, `(start: 09:00)`, or `(end: 10:30)`
 
-### 📊 Weekly Visual Dashboard
-* **Week Start Setting**: Bar graph and weekly cards restructure instantly when week start is changed
-* **Week View Toggle**: Switch between Today View and Week View with one click
-* **Circular Progress Indicators**: Beautiful SVG-based completion circles for each day
-* **7-Day Overview**: Cards showing daily task completion for the configured week
-* **Interactive Task Lists**: View and complete tasks directly from week cards
-* **Smooth Animations**: Staggered card animations (100ms delay cascade), progress circles fill with cubic-bezier easing
-* **Real-Time Updates**: Progress updates smoothly without page reload
-* **Category Filtering**: Works seamlessly with category filters
+### Weekly dashboard
+* **Week start**: the bar graph and weekly cards reorder when the setting changes
+* **Week view toggle**: one click switches between Today and Week views
+* **Progress circles**: one SVG completion circle per day
+* **7-day overview**: one card per day with that day's completion
+* **Task lists on the cards**: tasks can be completed from the week cards
+* **Animations**: cards appear with a 100 ms stagger; progress circles fill with cubic-bezier easing
+* **Live updates**: progress updates without a page reload
+* **Category filters**: apply in this view too
 
-### 🎯 Smart Task Management
-* **Time-Based Scheduling**: Add specific start and end times to tasks
-* **Default Task Time**: Set a preferred time that pre-fills when adding tasks (configurable in Profile)
-* **Overdue Detection**: Tasks with passed times automatically move to "Overdue" column
-* **Three-Column Kanban**:
-  - 🔴 **Overdue**: Past dates + today's tasks with passed times
-  - ⏳ **Current**: Today's tasks
-  - 📅 **Incoming**: Future tasks
-* **Auto-Archive System**: Completed tasks hide from main view (shown in History)
-* **Intelligent Revert**: Unticking a completed task instantly reverts it to active
-* **Historical Calendar**: History button reveals all completed tasks grouped by date
+### Task management
+* **Scheduling**: tasks can have start and end times
+* **Default task time**: pre-filled when adding a task; set in Profile
+* **Overdue detection**: tasks whose time has passed move to the Overdue column
+* **Three-column Kanban**:
+  - 🔴 **Overdue**: past dates, plus today's tasks whose time has passed
+  - ⏳ **Current**: today's tasks
+  - 📅 **Incoming**: future tasks
+* **Auto-archive**: completed tasks leave the main view and appear in History
+* **Revert**: unticking a completed task makes it active again
+* **History**: the History button lists completed tasks grouped by date
 
-### 💧 Liquid Analytics Engine
-* **Weekly Fuel Levels**: Custom-built bar graph with "Liquid Grow" animations
-* **Week Start Aware**: Bar graph days reorder live (Sun→Sat or Mon→Sun) based on profile setting
-* **Dual-Layer Visualization**:
-  - Transparent bars show planned tasks per day
-  - Gradient-filled bars display completed tasks
-* **Circular Progress Meter**: Dynamic SVG-based completion percentage with smooth transitions
-* **Themed Scrollbar**: Task list scrollbar inside day cards matches the primary green theme
+### Analytics
+* **Weekly bar graph**: custom-built, with a "Liquid Grow" animation
+* **Week start**: the days reorder (Sun→Sat or Mon→Sun) according to the profile setting
+* **Two layers**:
+  - transparent bars: planned tasks per day
+  - gradient-filled bars: completed tasks
+* **Progress meter**: SVG completion percentage, animated on change
+* **Scrollbar**: the task list scrollbar in day cards uses the primary green
 
-### 🌓 Dual-Phase Interface
-* **Dynamic Theme Toggle**: Available both from top nav and Profile panel
-* **Stealth Mode (Dark)**: Deep-space aesthetic minimizing eye strain
-* **Command Mode (Light)**: High-clarity daylight interface with glassmorphism
-* **Persistent Theme**: Auto-saves to localStorage across sessions
-* **Smooth Transitions**: 0.3s animations on all color changes
+### Themes
+* **Toggle**: in the top nav and in the Profile panel
+* **Stealth Mode (dark)**: dark theme
+* **Command Mode (light)**: light theme with glassmorphism
+* **Persistence**: the choice is saved to localStorage
+* **Transitions**: 0.3 s on color changes
 
-### ☁️ Real-Time Cloud Sync
-* **Multi-Device Synchronization**: Instant updates across all devices
-* **Firebase Realtime Database**: Asia-Southeast regional cluster
-* **Settings Sync**: Profile preferences sync across devices via Firebase
+### Cloud sync
+* **Multi-device**: changes appear on all signed-in devices
+* **Firebase Realtime Database**: Asia-Southeast region
+* **Settings**: profile preferences sync through Firebase
 
-### 🔒 Secure Authentication
-* **Firebase Auth Integration**: Email/password authentication
-* **Password Change**: Re-authenticates with current password before updating
-* **Account Deletion**: Full data wipe from Firebase before account deletion
-* **Password Visibility Toggle**: Built-in show/hide for secure entry
-* **Persistent Sessions**: Auto-login after first authentication
+### Authentication
+* **Firebase Auth**: email/password
+* **Password change**: re-authenticates with the current password first
+* **Account deletion**: all user data is deleted from Firebase before the account
+* **Show/hide password** toggle
+* **Sessions**: stay signed in after the first login
 
-### 🏷️ Advanced Categorization
-* **Four Mission Types**: Work, Home, Personal, and Urgent
-* **Visual Color Coding**:
+### Categories
+* **Four categories**: Work, Home, Personal, Urgent
+* **Colors**:
   - Work: `#0984e3` (Blue)
   - Home: `#6c5ce7` (Purple)
   - Personal: `#00b894` (Teal)
   - Urgent: `#d63031` (Red)
-* **Category Filtering**: Filter tasks across all views
+* **Filter**: by category, in every view
 
-### 📱 Progressive Web App (PWA)
-* **Full-Screen Experience**: Runs without browser chrome after installation
-* **Service Worker**: Handles caching and push notifications
-* **Offline Capable**: Core functionality without internet
-* **Swipe Navigation**: Swipe left/right to navigate weeks on mobile
+### Progressive Web App
+* **Full screen**: runs without browser chrome once installed
+* **Service worker**: handles caching and push notifications
+* **Offline**: core features work without a connection
+* **Swipe**: left/right changes the week on mobile
 
-#### 🤖 Android (Chrome) — Automatic
-Chrome detects the PWA manifest and shows a native **"Install App"** banner at the bottom of the screen automatically. Tap it and the app installs instantly.
+#### Android (Chrome)
+Chrome reads the manifest and shows an **"Install App"** banner at the bottom of the screen. Tap it to install.
 
-> If the banner was dismissed, tap the browser menu ⋮ → **"Install App"** to trigger it manually.
+> If you dismissed the banner, use the browser menu ⋮ → **"Install App"**.
 
-#### 🍎 iOS (Safari) — Manual Steps Required
-Apple does not support automatic PWA install prompts. Install manually:
+#### iOS (Safari)
+Safari has no automatic install prompt, so install by hand:
 
 1. Open the site in **Safari** (not Chrome — Chrome on iOS cannot install PWAs)
 2. Tap the **Share** button ⬆️ at the bottom of the screen
 3. Scroll down and tap **"Add to Home Screen"**
 4. Confirm the name and tap **"Add"**
 
-> **Note**: Push notifications on iOS PWAs require iOS 16.4+ with the PWA installed to the home screen.
+> **Note**: push notifications on iOS need iOS 16.4+ and the PWA installed to the home screen.
 
 ---
 
-## 🏗️ Architecture & Data Flow
+## Architecture and data flow
 
-### Offline-First Strategy
+### Offline-first strategy
 ```
 User Action → IndexedDB (Instant) → UI Update → Cloud Sync (Background)
                     ↓
@@ -191,7 +190,7 @@ User Action → IndexedDB (Instant) → UI Update → Cloud Sync (Background)
               Auto-Process (when online)
 ```
 
-### Push Notification System
+### Push notifications
 ```
 Firebase Cloud Functions (Every 5 min, Asia/Kolkata)
          ↓
@@ -204,7 +203,7 @@ Firebase Cloud Functions (Every 5 min, Asia/Kolkata)
               └── 8–12 min away?  ──► "⚡ Task Due in 10 Minutes"
 ```
 
-### Forgot Password Flow
+### Forgot password
 ```
 User enters username
          ↓
@@ -227,7 +226,7 @@ admin.auth().updateUser() — secure server-side update
 App signs in automatically with new password
 ```
 
-### AI Assistant Flow
+### AI assistant
 ```
 User describes goal
          ↓
@@ -238,7 +237,7 @@ App parses JSON → renders preview cards
 User removes unwanted tasks → Add all → Firebase
 ```
 
-### Profile Settings Flow
+### Profile settings
 ```
 User changes setting in Profile Panel
          ↓
@@ -255,7 +254,7 @@ Live effect applied immediately:
   notify toggles→ respected on next notification schedule
 ```
 
-### Weekly Dashboard Rendering
+### Weekly dashboard rendering
 ```
 User Clicks "Week View" (or changes weekStart in Profile)
          ↓
@@ -274,9 +273,9 @@ Staggered animations (100ms cascade)
 
 ---
 
-## 📐 The Logic Engine
+## Logic
 
-### 1. Time-Based Task Sorting
+### 1. Task status
 
 $$
 \text{Status} = \begin{cases}
@@ -286,7 +285,7 @@ $$
 \end{cases}
 $$
 
-### 2. Notification Timing Algorithm
+### 2. Notification timing
 
 $$
 t_{until} = t_{task} - t_{now}
@@ -300,7 +299,7 @@ $$
 \end{cases}
 $$
 
-### 3. Week Start Calculation
+### 3. Week start
 
 $$
 \text{offset} = (currentDay - weekStartDay + 7) \mod 7
@@ -310,26 +309,26 @@ $$
 \text{weekStart} = today - \text{offset} + (weekOffset \times 7)
 $$
 
-### 4. Weekly Progress Calculation
+### 4. Weekly progress
 
 $$
 P_{day} = \left( \frac{n_{completed}}{n_{total}} \right) \times 100
 $$
 
-### 5. Timezone Normalization
+### 5. Timezone
 ```javascript
 const indiaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
 ```
 
-### 6. Recurring Task Next Date
+### 6. Next date of a recurring task
 ```javascript
-// Uses local date parts — NOT toISOString() — to avoid UTC timezone shift
+// Uses local date parts, not toISOString(), to avoid the UTC shift
 const nextDate = new Date(year, month, day + 1); // for daily
 ```
 
 ---
 
-## 🛡️ Firebase Security Rules
+## Firebase security rules
 
 ```json
 {
@@ -351,7 +350,7 @@ const nextDate = new Date(year, month, day + 1); // for daily
     "userIndex": {
       "$username": {
         ".read": true,
-        ".write": "auth !== null"
+        ".write": "auth !== null && (!data.exists() || data.child('uid').val() === auth.uid)"
       }
     },
     "passwordResets": {
@@ -366,25 +365,22 @@ const nextDate = new Date(year, month, day + 1); // for daily
 
 ---
 
-## 🚀 Deployment Guide
+## Deployment
 
-### 1. Firebase Project Setup
+### 1. Firebase project
 
 1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Create new project
+2. Create a project
 3. Enable **Realtime Database** (Asia-Southeast region)
 4. Enable **Authentication** → Email/Password
-5. Upgrade to **Blaze Plan** (pay-as-you-go, free tier sufficient for personal use)
+5. Upgrade to the **Blaze plan** (pay-as-you-go; the free tier covers personal use)
 
-### 2. Gemini AI Setup (Free)
+### 2. Gemini API key (free)
 
 1. Go to [aistudio.google.com](https://aistudio.google.com) → Get API Key → Create API key in new project
-2. In `index.html`, replace:
-```javascript
-const GEMINI_KEY = 'YOUR_GEMINI_API_KEY';
-```
+2. Store the key in the `geminiProxy` Cloud Function's config. `index.html` calls the function and never holds the key.
 
-### 3. EmailJS Setup (Free — 200 emails/month)
+### 3. EmailJS (free, 200 emails/month)
 
 1. Sign up at [emailjs.com](https://emailjs.com) → connect Gmail service
 2. Create email template with variables `{{to_email}}`, `{{username}}`, `{{otp}}`, `{{time}}`
@@ -395,7 +391,7 @@ emailjs.init("YOUR_PUBLIC_KEY");
 await emailjs.send('YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', { ... });
 ```
 
-### 4. Cloud Functions Setup
+### 4. Cloud Functions
 
 ```bash
 npm install -g firebase-tools
@@ -415,14 +411,14 @@ Update `functions/index.js` and `index.html` with your VAPID keys, then deploy:
 firebase deploy --only functions
 ```
 
-### 5. GitHub Pages Hosting
-Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable Pages from **Settings → Pages → main branch**.
+### 5. GitHub Pages
+Push `index.html`, `sw.js`, `manifest.json`, and the icons to your repo, then enable Pages under **Settings → Pages → main branch**.
 
 ---
 
-## 📊 Data Structure
+## Data structure
 
-### Task Object
+### Task
 ```javascript
 {
   id: "1738764523000",
@@ -438,7 +434,7 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 }
 ```
 
-### User Settings Object
+### User settings
 ```javascript
 // Stored at: users/{userId}/settings
 {
@@ -452,7 +448,7 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 }
 ```
 
-### Push Subscription
+### Push subscription
 ```javascript
 // Stored at: users/{userId}/pushSubscriptions/{subscriptionId}
 {
@@ -462,7 +458,7 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 }
 ```
 
-### Recovery Email Object
+### Recovery email
 ```javascript
 // Stored at: users/{userId}/recoveryEmail
 {
@@ -473,7 +469,7 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 }
 ```
 
-### User Index (Public — for forgot password)
+### User index (public, used by forgot password)
 ```javascript
 // Stored at: userIndex/{username}
 {
@@ -485,10 +481,10 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 
 ---
 
-## 🎨 UI/UX Highlights
+## UI reference
 
-### View-Specific Behavior
-| Element | Today View | Week View |
+### Elements by view
+| Element | Today view | Week view |
 |---------|:---:|:---:|
 | Bar Graph | ✅ | ❌ |
 | Category Filters | ✅ | ❌ |
@@ -496,24 +492,24 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 | 7-Day Cards | ❌ | ✅ |
 | Kanban Board | ✅ | ❌ |
 
-### Notification Schedule
+### Notification schedule
 | Notification | When | Configurable |
 |---|---|:---:|
 | 🌅 Daily Summary | User-set time (default 7 AM) | ✅ |
 | ⏰ 1-Hour Reminder | 55–65 min before task | ✅ |
 | ⚡ 10-Min Reminder | 8–12 min before task | ✅ |
 
-### Animations & Transitions
-- **Profile Panel**: Slide-in from right, 0.35s cubic-bezier
-- **Week Card Cascade**: 100ms staggered delays
-- **Progress Circles**: 1.2s cubic-bezier fill animation
-- **Task Toggle**: Smooth opacity/strikethrough
-- **Theme Switch**: 0.3s color transitions
-- **Bar Graph Days**: Instant reorder on week start change
+### Animations
+- **Profile panel**: slides in from the right, 0.35 s cubic-bezier
+- **Week cards**: 100 ms stagger
+- **Progress circles**: 1.2 s cubic-bezier fill
+- **Task toggle**: opacity and strikethrough
+- **Theme switch**: 0.3 s color transition
+- **Bar graph days**: reorder immediately when the week start changes
 
 ---
 
-## 💰 Cost Analysis
+## Cost
 
 | Service | Monthly Usage | Free Tier | Cost |
 |---------|:---:|:---:|:---:|
@@ -524,63 +520,63 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 | Gemini 2.5 Flash | AI requests | 250/day | ✅ FREE |
 | EmailJS | OTP emails | 200/month | ✅ FREE |
 
-**Estimated Monthly Cost: $0.00**
+Estimated monthly cost: $0.00
 
 ---
 
-## 📝 Version History
+## Version history
 
-### v4.0.0 — AI Assistant, Account Recovery & Workflow Pro Rebrand (Mar 2026)
+### v4.0.0: AI assistant, account recovery, rename to Workflow Pro (Mar 2026)
 
-**New Features:**
-- ✅ **AI Assistant**: Gemini 2.5 Flash powered goal → task roadmap generator
-- ✅ **Forgot Password**: Full OTP-based flow — username → OTP → new password → auto login
-- ✅ **Recovery Email**: Add and verify real Gmail in Profile for account recovery
-- ✅ **EmailJS Integration**: OTP emails sent directly to user's Gmail (free tier)
-- ✅ **Cloud Function Password Reset**: `handlePasswordReset` uses Firebase Admin SDK
-- ✅ **Post-Signup Recovery Email Nudge**: Popup encourages adding recovery email immediately
-- ✅ **Recurring Tasks**: Daily, weekly, monthly with auto-spawn on completion
-- ✅ **Dual Time Widget**: Start → End time picker on every task
-- ✅ **App Renamed**: Mission Control Pro → **Workflow Pro**
+**New features:**
+- ✅ **AI assistant**: Gemini 2.5 Flash goal → task roadmap generator
+- ✅ **Forgot password**: username → OTP → new password → auto login
+- ✅ **Recovery email**: add and verify a Gmail address in Profile
+- ✅ **EmailJS**: OTP emails to the user's Gmail (free tier)
+- ✅ **Cloud Function password reset**: `handlePasswordReset` uses the Firebase Admin SDK
+- ✅ **Post-signup prompt** for a recovery email
+- ✅ **Recurring tasks**: daily, weekly, monthly; the next one is created on completion
+- ✅ **Start → end time picker** on every task
+- ✅ **Renamed**: Mission Control Pro → **Workflow Pro**
 
-**Technical Improvements:**
-- ⚡ `userIndex` public node for O(1) username lookup without scanning all users
-- ⚡ Username normalized to lowercase in all index operations
-- ⚡ UTC timezone bugs fixed — all date operations use local date parts
-- ⚡ Best streak calculation scans all-time data (not just current month)
-- ⚡ AI JSON parser handles truncated responses gracefully
+**Technical changes:**
+- ⚡ `userIndex` public node: username lookup without scanning all users
+- ⚡ Usernames are lowercased in all index operations
+- ⚡ UTC timezone bugs fixed: all date operations use local date parts
+- ⚡ Best streak scans all-time data, not just the current month
+- ⚡ AI JSON parser accepts truncated responses
 
-### v3.0.0 — Profile, Settings & Smart Notifications (Feb 2026)
-- ✅ Profile Panel with avatar, password change, and all preferences
-- ✅ Daily 7 AM Summary with configurable time
+### v3.0.0: profile, settings, notifications (Feb 2026)
+- ✅ Profile panel with avatar, password change, and all preferences
+- ✅ Daily summary (7 AM default, configurable)
 - ✅ Notification toggles (daily summary, 1-hour, 10-min)
-- ✅ Week Start setting — bar graph and cards restructure instantly
-- ✅ Default Task Time pre-fill
+- ✅ Week start setting; bar graph and cards reorder immediately
+- ✅ Default task time pre-fill
 - ✅ Account deletion with password confirmation
 
-### v2.0.0 — Push Notifications & Weekly Dashboard (Feb 2026)
-- ✅ Firebase Cloud Functions — serverless push notification backend
+### v2.0.0: push notifications, weekly dashboard (Feb 2026)
+- ✅ Firebase Cloud Functions as the push notification backend
 - ✅ Web Push API with VAPID authentication
-- ✅ Weekly Dashboard with circular SVG progress indicators
+- ✅ Weekly dashboard with SVG progress circles
 - ✅ Time-based task categorization (overdue/current/incoming)
 
-### v1.0.0 — Core Task Management (Jan 2025)
+### v1.0.0: core task management (Jan 2025)
 - Basic task CRUD with Firebase Realtime Database
 - Category filtering, dark/light theme
 - Weekly bar graph analytics
 
 ---
 
-## 🐛 Known Issues & Roadmap
+## Known issues and roadmap
 
-### Current Limitations
-- iOS PWA has limited background notification support (Apple restriction)
-- Push notifications require installed PWA on mobile (not browser tabs)
+### Limitations
+- iOS limits background notifications for PWAs
+- On mobile, push notifications need the installed PWA; browser tabs don't receive them
 - Service Worker requires HTTPS (GitHub Pages provides this)
 - EmailJS free tier limited to 200 emails/month
 - Gemini free tier limited to 250 AI requests/day
 
-### Planned Features
+### Planned
 - [ ] Natural language task add ("meeting tomorrow at 3pm")
 - [ ] Smart AI category/time suggestions
 - [ ] Daily AI debrief at 9 PM
@@ -595,31 +591,31 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 
 ---
 
-## 👨‍💻 About the Developer
+## Author
 
 | | |
 | :--- | :--- |
 | **Name** | Ankit Raj |
 | **Education** | 1st Year B.Tech CSE at **Galgotias University** |
-| **Core Expertise** | Backend Development, Cloud Functions, Real-Time Systems |
-| **YouTube** | [AQUAIMMORTAL Official Channel](https://youtube.com/@AQUAIMMORTAL) |
+| **Focus** | Backend development, Cloud Functions, real-time systems |
+| **YouTube** | [AQUAIMMORTAL](https://youtube.com/@AQUAIMMORTAL) |
 | **GitHub** | [aquaimmortal7](https://github.com/aquaimmortal7) |
 
 ---
 
-## 📞 Contact & Support
+## Contact
 
 **Ankit Raj** — [@AQUAIMMORTAL](https://youtube.com/@AQUAIMMORTAL)
 
-**Project**: [github.com/aquaimmortal7/Task-Planner](https://github.com/aquaimmortal7/Task-Planner)
+**Project:** [github.com/aquaimmortal7/Task-Planner](https://github.com/aquaimmortal7/Task-Planner)
 
-**Live Demo**: [aquaimmortal7.github.io/Task-Planner/](https://aquaimmortal7.github.io/Task-Planner/)
+**Live demo:** [aquaimmortal7.github.io/Task-Planner/](https://aquaimmortal7.github.io/Task-Planner/)
 
 [Report a Bug](https://github.com/aquaimmortal7/Task-Planner/issues) · [Request a Feature](https://github.com/aquaimmortal7/Task-Planner/discussions)
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create your feature branch: `git checkout -b feature/AmazingFeature`
@@ -629,20 +625,6 @@ Push `index.html`, `sw.js`, `manifest.json`, and icons to your repo → enable P
 
 ---
 
-## 📄 License
+## License
 
 Licensed under the [MIT License](./LICENSE).
-
----
-
-<div align="center">
-
-**Built with 💚 by Ankit Raj**
-
-*"Stop planning, start doing."*
-
-**Powered by Firebase · Gemini AI · EmailJS · Web Push API · Service Workers**
-
-⭐ Star this repo if it helped you!
-
-</div>
