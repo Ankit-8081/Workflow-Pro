@@ -609,7 +609,7 @@ Estimated monthly cost: $0.00
 
 **Project:** [github.com/aquaimmortal7/Task-Planner](https://github.com/aquaimmortal7/Task-Planner)
 
-**Live demo:** [aquaimmortal7.github.io/Task-Planner/](https://aquaimmortal7.github.io/Task-Planner/)
+**Live demo:** [workflowpro-alpha.vercel.app](https://workflowpro-alpha.vercel.app/)
 
 [Report a Bug](https://github.com/aquaimmortal7/Task-Planner/issues) · [Request a Feature](https://github.com/aquaimmortal7/Task-Planner/discussions)
 
