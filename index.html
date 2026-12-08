@@ -2264,7 +2264,10 @@
     </style>
     <script src="config.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <script type="text/javascript">emailjs.init("kJuFSp_hUldogi5Ky");</script>
+    <script type="text/javascript">emailjs.init("kJuFSp_hUldogi5Ky");
+window.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.newOtp = () => String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+</script>
 </head>
 <body data-theme="light">
     <div id="splash-screen">
@@ -2289,7 +2292,7 @@
                     <span>always on track.</span>
                 </div>
                 <div class="auth-hero-sub">
-                    Plan your day, track progress, and stay consistent — with smart reminders and a beautiful board that keeps you focused.
+                    Plan your day, track progress, and get reminders 1 hour and 10 minutes before each task.
                 </div>
 
                 <!-- Feature pills -->
@@ -2830,7 +2833,7 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider, deleteUser, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 import { getDatabase, ref, set, get, onValue, remove, update } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
 
 const firebaseConfig = {
@@ -3236,7 +3239,7 @@ window.showMissedNotifications = function() {
     } else {
         content.innerHTML = missedNotifications.map(notif => `
             <div class="missed-task-item">
-                <div class="missed-task-name">${notif.taskName}</div>
+                <div class="missed-task-name">${esc(notif.taskName)}</div>
                 <div class="missed-task-time">
                     ${notif.type === '1h' ? '⏰ 1-hour reminder' : '⚡ 10-minute reminder'} 
                     - Due at ${notif.taskTime}
@@ -3320,8 +3323,8 @@ function showToast(title, body, type = 'info') {
     const toastBody = document.getElementById('toastBody');
     
     // Set content
-    toastTitle.innerHTML = title;
-    toastBody.innerHTML = body;
+    toastTitle.textContent = title;
+    toastBody.textContent = body;
     
     // Remove old type classes
     toast.classList.remove('warning', 'error', 'success', 'info');
@@ -3647,7 +3650,7 @@ window.handleForgotPassword = async function() {
         }
 
         // Generate OTP
-        const otp     = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp     = newOtp();
         const expiry  = Date.now() + 10 * 60 * 1000;
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
@@ -3798,7 +3801,7 @@ window.handleAuth = async () => {
                 loginCred = await signInWithEmailAndPassword(auth, `${u}@missioncontrol.com`, p);
             }
             // Ensure userIndex exists for existing users
-            await set(ref(db, `userIndex/${u.toLowerCase()}`), { uid: loginCred.user.uid });
+            await update(ref(db, `userIndex/${u.toLowerCase()}`), { uid: loginCred.user.uid });
         } else {
             const email = `${u}@workflowpro.app`;
             const cred = await createUserWithEmailAndPassword(auth, email, p);
@@ -4159,7 +4162,7 @@ async function _sendDeleteOtp() {
     const { email, name } = await resolveDeleteEmail();
 
     // Generate 6-digit OTP
-    const otp     = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp     = newOtp();
     const hash    = await sha256hex(otp);
     const expiry  = Date.now() + 10 * 60 * 1000; // 10 min
 
@@ -4779,9 +4782,9 @@ window.renderCompletedPage = function() {
             html += `<div class="cp-task" style="border-left-color:${col}">
                 <input type="checkbox" class="cp-task-check" checked onchange="toggleTask('${t.id}')" title="Untick to mark incomplete">
                 <div class="cp-task-body">
-                    <div class="cp-task-name">${t.name}</div>
+                    <div class="cp-task-name">${esc(t.name)}</div>
                     <div class="cp-task-meta">
-                        <span class="cp-task-cat" style="background:${catBg[t.cat]||'rgba(39,174,96,.12)'};color:${col}">${t.cat}</span>
+                        <span class="cp-task-cat" style="background:${catBg[t.cat]||'rgba(39,174,96,.12)'};color:${col}">${esc(t.cat)}</span>
                         ${lateNote}${timeStr}${recurStr}
                     </div>
                 </div>
@@ -5077,7 +5080,7 @@ function renderWeeklyDashboard() {
                                 : '';
                             return `<div class="day-task-item ${task.completed ? 'completed' : ''}" style="border-left-color:${col}">
                                 <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask('${task.id}')" style="accent-color:${col};">
-                                <span>${task.name}</span>
+                                <span>${esc(task.name)}</span>
                                 ${timeStr}
                             </div>`;
                         }).join('')}
@@ -5340,7 +5343,7 @@ function createTaskElement(t) {
         : '';
 
     li.innerHTML = `<div><input type="checkbox" ${t.completed?'checked':''} onchange="toggleTask('${t.id}')">
-        <span style="${t.completed ? 'text-decoration: line-through; opacity: 0.5;' : ''}">${t.name}${timeDisplay}${recurBadge}</span></div>
+        <span style="${t.completed ? 'text-decoration: line-through; opacity: 0.5;' : ''}">${esc(t.name)}${timeDisplay}${recurBadge}</span></div>
         <div><button class="btn-icon" onclick="editTask('${t.id}')" title="Edit">✏️</button><button class="btn-icon" onclick="deleteTask('${t.id}')" title="Delete">🗑️</button></div>`;
 
     return li;
@@ -6143,7 +6146,7 @@ window.sendAIMessage = async function() {
 
         const response = await fetch(PROXY_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${await auth.currentUser.getIdToken()}` },
             body: JSON.stringify({
                 systemInstruction: { parts: [{ text: AI_SYSTEM }] },
                 contents: geminiContents,
@@ -6226,10 +6229,10 @@ function showAIActionPreview(ops) {
             : op.op === 'complete' ? '#2ecc71'
             : '#f39c12';
 
-        let detail = op.name || '';
-        if (op.op === 'add')        detail = `${op.name} · ${op.date} · ${op.cat}`;
-        if (op.op === 'reschedule') detail = `${op.name} → ${op.date}`;
-        if (op.op === 'edit')       detail = `${op.name} · ${op.date}`;
+        let detail = esc(op.name);
+        if (op.op === 'add')        detail = `${esc(op.name)} · ${esc(op.date)} · ${esc(op.cat)}`;
+        if (op.op === 'reschedule') detail = `${esc(op.name)} → ${esc(op.date)}`;
+        if (op.op === 'edit')       detail = `${esc(op.name)} · ${esc(op.date)}`;
 
         card.innerHTML = `
             <div>
@@ -6489,8 +6492,8 @@ function appendAITaskPreview(tasks) {
             : (task.endTime ? `end:${task.endTime}` : '');
         card.innerHTML = `
             <div>
-                <div class="atp-name">${task.name}</div>
-                <div class="atp-meta">${task.date} · ${task.cat}${timeStr ? ' · ' + timeStr : ''}${task.recur ? ' · 🔁' + task.recur : ''}</div>
+                <div class="atp-name">${esc(task.name)}</div>
+                <div class="atp-meta">${esc(task.date)} · ${esc(task.cat)}${timeStr ? ' · ' + timeStr : ''}${task.recur ? ' · 🔁' + task.recur : ''}</div>
             </div>
             <button class="atp-remove" onclick="removeAIPendingTask(${i})" title="Remove">✕</button>`;
         wrap.appendChild(card);
@@ -6610,7 +6613,7 @@ window.saveRecoveryEmail = async function() {
 
     try {
         // Generate 6-digit OTP
-        const otp    = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp    = newOtp();
         const expiry = Date.now() + 10 * 60 * 1000; // 10 min
         const now    = new Date();
         const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -6712,12 +6715,10 @@ function loadRecoveryEmailBadge() {
     if (!currentUserId) return;
     onValue(ref(db, `users/${currentUserId}/recoveryEmail`), async (snap) => {
         const data = snap.val();
-        console.log('[RecoveryEmail] DB data:', data);
-        if (data) {
+                if (data) {
             updateRecoveryEmailBadge(data.email, data.verified);
             if (data.verified && data.email) {
                 const username = auth.currentUser.email.replace('@missioncontrol.com','').replace('@workflowpro.app','');
-                console.log('[RecoveryEmail] Syncing to userIndex:', username, data.email);
                 try {
                     await update(ref(db, `userIndex/${username}`), {
                         recoveryEmail: data.email,
