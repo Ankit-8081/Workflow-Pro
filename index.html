@@ -2262,7 +2262,6 @@
         }
         .delete-resend-link:hover { opacity: 0.8; }
     </style>
-    <script src="config.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script type="text/javascript">emailjs.init("kJuFSp_hUldogi5Ky");
 window.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3612,8 +3611,7 @@ if (savedTheme) {
 // Forgot password — looks up recovery email from DB, sends Firebase reset link
 // Store forgot password state
 let forgotPwUsername   = null;
-let forgotPwOtp        = null;
-let forgotPwOtpExpiry  = null;
+let forgotPwOtp        = null; // code typed by the user; the server checks it
 
 window.handleForgotPassword = async function() {
     const username = document.getElementById('username').value.trim();
@@ -3631,46 +3629,14 @@ window.handleForgotPassword = async function() {
     msgEl.textContent   = 'Looking up account…';
 
     try {
-        const usernameLower = username.toLowerCase();
-        const indexSnap = await new Promise(resolve =>
-            onValue(ref(db, `userIndex/${usernameLower}`), resolve, { onlyOnce: true })
-        );
-        const indexData = indexSnap.val();
-
-        if (!indexData) {
-            msgEl.style.color = 'var(--overdue)';
-            msgEl.textContent = 'No account found with that username.';
-            return;
-        }
-
-        if (!indexData.verified || !indexData.recoveryEmail) {
-            msgEl.style.color = 'var(--overdue)';
-            msgEl.textContent = '⚠️ No verified recovery email. Log in and add one in Profile → Account.';
-            return;
-        }
-
-        // Generate OTP
-        const otp     = newOtp();
-        const expiry  = Date.now() + 10 * 60 * 1000;
-        const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-
-        // Store in memory
-        forgotPwUsername  = username;
-        forgotPwOtp       = otp;
-        forgotPwOtpExpiry = expiry;
-
-        // Send via EmailJS
-        await emailjs.send('service_bteypnw', 'template_gkikd99', {
-            to_email: indexData.recoveryEmail,
-            username: username,
-            otp:      otp,
-            time:     timeStr
-        });
+        // The server finds the verified recovery email and sends the OTP.
+        await callFn('requestPasswordReset', { username: username.toLowerCase() }, false);
+        forgotPwUsername = username;
+        forgotPwOtp      = null;
 
         msgEl.style.color = 'var(--primary)';
-        msgEl.textContent = `✅ OTP sent to ${indexData.recoveryEmail}`;
+        msgEl.textContent = '✅ If this account has a verified recovery email, an OTP was sent to it.';
 
-        // Show OTP input
         document.getElementById('forgotOtpSection').style.display = 'block';
         document.getElementById('forgotNewPassSection').style.display = 'none';
         document.getElementById('forgotOtpInput').value = '';
@@ -3687,10 +3653,8 @@ window.verifyForgotOTP = function() {
     const errEl   = document.getElementById('forgotOtpErr');
     errEl.textContent = '';
 
-    if (!entered) { errEl.textContent = 'Enter the OTP.'; return; }
-    if (!forgotPwOtp) { errEl.textContent = 'Request a new OTP first.'; return; }
-    if (Date.now() > forgotPwOtpExpiry) { errEl.textContent = 'OTP expired. Try again.'; return; }
-    if (entered !== forgotPwOtp) { errEl.textContent = 'Incorrect OTP.'; return; }
+    if (!/^\d{6}$/.test(entered)) { errEl.textContent = 'Enter the 6-digit OTP.'; return; }
+    forgotPwOtp = entered; // checked by the server when the new password is saved
 
     // OTP correct — show new password fields
     document.getElementById('forgotOtpSection').style.display = 'none';
@@ -3714,72 +3678,21 @@ window.saveForgotNewPassword = async function() {
     if (btn) { btn.textContent = 'Updating…'; btn.disabled = true; }
 
     try {
-        // Store reset request in Firebase DB — cloud function will update the password
-        const resetKey = forgotPwUsername.toLowerCase();
-        const resetRef = ref(db, `passwordResets/${resetKey}`);
-        await set(resetRef, {
-            newPassword: newPass,
-            requestedAt: Date.now(),
-            status: 'pending'
-        });
-
-        // Use onValue to react instantly when cloud function updates the status
-        const unsubReset = onValue(resetRef, async (snap) => {
-            const data = snap.val();
-            console.log('[PasswordReset] status update:', data?.status);
-
-            if (data?.status === 'done') {
-                unsubReset();
-                await set(resetRef, null); // clean up
-                let authEmail;
-                try {
-                    await signInWithEmailAndPassword(auth, `${forgotPwUsername}@workflowpro.app`, newPass);
-                    authEmail = `${forgotPwUsername}@workflowpro.app`;
-                } catch {
-                    await signInWithEmailAndPassword(auth, `${forgotPwUsername}@missioncontrol.com`, newPass);
-                    authEmail = `${forgotPwUsername}@missioncontrol.com`;
-                }
-                forgotPwOtp = null;
-                forgotPwUsername = null;
-            } else if (data?.status === 'error') {
-                unsubReset();
-                if (btn) { btn.textContent = 'Set New Password'; btn.disabled = false; }
-                errEl.textContent = data.error || 'Failed to update password.';
-            } else if (!data) {
-                // Entry was deleted — means function already completed before we subscribed
-                // Try signing in directly with new password
-                unsubReset();
-                try {
-                    let authEmail;
-                    try {
-                        await signInWithEmailAndPassword(auth, `${forgotPwUsername}@workflowpro.app`, newPass);
-                        authEmail = `${forgotPwUsername}@workflowpro.app`;
-                    } catch(e) {
-                        await signInWithEmailAndPassword(auth, `${forgotPwUsername}@missioncontrol.com`, newPass);
-                        authEmail = `${forgotPwUsername}@missioncontrol.com`;
-                    }
-                    forgotPwOtp = null;
-                    forgotPwUsername = null;
-                } catch(e) {
-                    if (btn) { btn.textContent = 'Set New Password'; btn.disabled = false; }
-                    errEl.textContent = 'Password updated! Please log in manually.';
-                }
-            }
-        });
-
-        // Timeout after 15 seconds
-        setTimeout(() => {
-            unsubReset();
-            if (btn) { btn.textContent = 'Set New Password'; btn.disabled = false; }
-            // Try signing in anyway — function may have succeeded
-            signInWithEmailAndPassword(auth, `${forgotPwUsername}@workflowpro.app`, newPass).catch(() =>
-            signInWithEmailAndPassword(auth, `${forgotPwUsername}@missioncontrol.com`, newPass))
-                .catch(() => { errEl.textContent = 'Timed out. Please try logging in manually.'; });
-        }, 15000);
-
+        await callFn('confirmPasswordReset',
+            { username: forgotPwUsername.toLowerCase(), otp: forgotPwOtp, newPassword: newPass }, false);
+        try {
+            await signInWithEmailAndPassword(auth, `${forgotPwUsername}@workflowpro.app`, newPass);
+        } catch {
+            await signInWithEmailAndPassword(auth, `${forgotPwUsername}@missioncontrol.com`, newPass);
+        }
+        forgotPwOtp = null;
+        forgotPwUsername = null;
     } catch(e) {
+        // Most likely a wrong or expired OTP: send the user back to the OTP step.
         if (btn) { btn.textContent = 'Set New Password'; btn.disabled = false; }
-        errEl.textContent = e.message;
+        document.getElementById('forgotNewPassSection').style.display = 'none';
+        document.getElementById('forgotOtpSection').style.display = 'block';
+        document.getElementById('forgotOtpErr').textContent = e.message;
     }
 };
 
@@ -3800,14 +3713,10 @@ window.handleAuth = async () => {
             } catch(e1) {
                 loginCred = await signInWithEmailAndPassword(auth, `${u}@missioncontrol.com`, p);
             }
-            // Ensure userIndex exists for existing users
-            await update(ref(db, `userIndex/${u.toLowerCase()}`), { uid: loginCred.user.uid });
         } else {
             const email = `${u}@workflowpro.app`;
             const cred = await createUserWithEmailAndPassword(auth, email, p);
-            // Save username to settings + public index for forgot-password
             await set(ref(db, `users/${cred.user.uid}/settings/username`), u);
-            await set(ref(db, `userIndex/${u.toLowerCase()}`), { uid: cred.user.uid });
             // Show recovery email nudge after signup
             setTimeout(() => showVerifyPopup(), 800);
         }
@@ -4132,6 +4041,16 @@ window.confirmLogout = confirmLogout;
 
 const CF_BASE = 'https://asia-southeast1-task-list-tracker-e80d4.cloudfunctions.net';
 
+// POST JSON to a Cloud Function. authed=true sends the signed-in user's ID token.
+async function callFn(name, body, authed = true) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (authed) headers.Authorization = `Bearer ${await auth.currentUser.getIdToken()}`;
+    const r = await fetch(`${CF_BASE}/${name}`, { method: 'POST', headers, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Request failed');
+    return d;
+}
+
 // SHA-256 using Web Crypto API (available in all modern browsers)
 async function sha256hex(str) {
     const buf  = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
@@ -4299,7 +4218,6 @@ onAuthStateChanged(auth, (user) => {
         loadTasks();
         loadUserSettings();
         checkNotificationBanner();
-        // Sync recovery email to userIndex on every login
         setTimeout(() => loadRecoveryEmailBadge(), 1000);
         // Show AI fab now that user is logged in
         document.getElementById('aiFab').classList.add('visible');
@@ -6101,10 +6019,10 @@ window.sendAIMessage = async function() {
 
     // Show user message with image in chat bubble if present
     if (aiPendingImage) {
-        const imgHtml = `<img class="ai-chat-img" src="data:${aiPendingImage.mimeType};base64,${aiPendingImage.data}" alt="uploaded image">${text ? '<div style="margin-top:4px;">' + text + '</div>' : ''}`;
+        const imgHtml = `<img class="ai-chat-img" src="data:${aiPendingImage.mimeType};base64,${aiPendingImage.data}" alt="uploaded image">${text ? '<div style="margin-top:4px;">' + esc(text) + '</div>' : ''}`;
         appendAIMessage('user', imgHtml);
     } else {
-        appendAIMessage('user', text);
+        appendAIMessage('user', esc(text));
     }
 
     const todayStr = getTodayStr();
@@ -6184,22 +6102,22 @@ window.sendAIMessage = async function() {
         }
 
         if (parsed && parsed.type === 'action' && Array.isArray(parsed.ops) && parsed.ops.length > 0) {
-            appendAIMessage('ai', parsed.message || 'Here\'s what I\'ll do:');
+            appendAIMessage('ai', esc(parsed.message || 'Here\'s what I\'ll do:'));
             showAIActionPreview(parsed.ops);
         } else if (parsed && parsed.type === 'filter') {
             applyAIFilter(parsed);
-            appendAIMessage('ai', `🔍 ${parsed.message || 'Filter applied.'}`);
+            appendAIMessage('ai', `🔍 ${esc(parsed.message || 'Filter applied.')}`);
         } else if (parsed && parsed.type === 'tasks' && Array.isArray(parsed.tasks) && parsed.tasks.length > 0) {
             aiPendingTasks = parsed.tasks;
-            appendAIMessage('ai', parsed.intro || 'Here are the tasks I suggest:');
+            appendAIMessage('ai', esc(parsed.intro || 'Here are the tasks I suggest:'));
             appendAITaskPreview(aiPendingTasks);
         } else {
-            appendAIMessage('ai', raw);
+            appendAIMessage('ai', esc(raw));
         }
 
     } catch(err) {
         removeAIMessage(typingId);
-        appendAIMessage('ai', `❌ ${err.message || 'Something went wrong. Please try again.'}`);
+        appendAIMessage('ai', `❌ ${esc(err.message || 'Something went wrong. Please try again.')}`);
         console.error('AI error:', err);
     } finally {
         setAILoading(false);
@@ -6236,7 +6154,7 @@ function showAIActionPreview(ops) {
 
         card.innerHTML = `
             <div>
-                <div class="atp-name">${opIcon[op.op] || '•'} ${opLabel[op.op] || op.op}: ${detail}</div>
+                <div class="atp-name">${opIcon[op.op] || '•'} ${opLabel[op.op] || esc(op.op)}: ${detail}</div>
             </div>
             <button class="atp-remove" onclick="removeAIActionOp(${i})" title="Remove">✕</button>`;
         wrap.appendChild(card);
@@ -6493,7 +6411,7 @@ function appendAITaskPreview(tasks) {
         card.innerHTML = `
             <div>
                 <div class="atp-name">${esc(task.name)}</div>
-                <div class="atp-meta">${esc(task.date)} · ${esc(task.cat)}${timeStr ? ' · ' + timeStr : ''}${task.recur ? ' · 🔁' + task.recur : ''}</div>
+                <div class="atp-meta">${esc(task.date)} · ${esc(task.cat)}${timeStr ? ' · ' + esc(timeStr) : ''}${task.recur ? ' · 🔁' + esc(task.recur) : ''}</div>
             </div>
             <button class="atp-remove" onclick="removeAIPendingTask(${i})" title="Remove">✕</button>`;
         wrap.appendChild(card);
@@ -6612,30 +6530,7 @@ window.saveRecoveryEmail = async function() {
     if (saveBtn) { saveBtn.textContent = 'Sending…'; saveBtn.disabled = true; }
 
     try {
-        // Generate 6-digit OTP
-        const otp    = newOtp();
-        const expiry = Date.now() + 10 * 60 * 1000; // 10 min
-        const now    = new Date();
-        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-
-        // Save to Firebase DB
-        await set(ref(db, `users/${currentUserId}/recoveryEmail`), {
-            email,
-            verified: false,
-            otp,
-            otpExpiry: expiry
-        });
-
-        // Get username for email
-        const username = auth.currentUser.email.replace('@missioncontrol.com', '').replace('@workflowpro.app', '');
-
-        // Send OTP via EmailJS
-        await emailjs.send('service_bteypnw', 'template_gkikd99', {
-            to_email: email,
-            username:  username,
-            otp:       otp,
-            time:      timeStr
-        });
+        await callFn('requestRecoveryOtp', { email });
 
         if (saveBtn) { saveBtn.textContent = 'Save & Send Verification'; saveBtn.disabled = false; }
         okEl.innerHTML = `✅ OTP sent to <strong>${email}</strong>. Check your inbox.`;
@@ -6675,19 +6570,7 @@ window.verifyOTP = async function() {
     if (!entered) { otpErr.textContent = 'Enter the OTP.'; otpErr.style.display = 'block'; return; }
 
     try {
-        const snap = await new Promise(resolve =>
-            onValue(ref(db, `users/${currentUserId}/recoveryEmail`), resolve, { onlyOnce: true })
-        );
-        const data = snap.val();
-
-        if (!data) { otpErr.textContent = 'No OTP found. Try saving email again.'; otpErr.style.display = 'block'; return; }
-        if (Date.now() > data.otpExpiry) { otpErr.textContent = 'OTP expired. Save email again to get a new one.'; otpErr.style.display = 'block'; return; }
-        if (entered !== data.otp) { otpErr.textContent = 'Incorrect OTP.'; otpErr.style.display = 'block'; return; }
-
-        // Mark verified in user record + update public index
-        await update(ref(db, `users/${currentUserId}/recoveryEmail`), { verified: true, otp: null, otpExpiry: null });
-        const uname = auth.currentUser.email.replace('@missioncontrol.com','').replace('@workflowpro.app','');
-        await update(ref(db, `userIndex/${uname}`), { recoveryEmail: data.email, verified: true });
+        const data = await callFn('verifyRecoveryOtp', { otp: entered });
 
         // Update UI
         document.getElementById('otpVerifySection').innerHTML =
@@ -6717,18 +6600,6 @@ function loadRecoveryEmailBadge() {
         const data = snap.val();
                 if (data) {
             updateRecoveryEmailBadge(data.email, data.verified);
-            if (data.verified && data.email) {
-                const username = auth.currentUser.email.replace('@missioncontrol.com','').replace('@workflowpro.app','');
-                try {
-                    await update(ref(db, `userIndex/${username}`), {
-                        recoveryEmail: data.email,
-                        verified: true
-                    });
-                    console.log('[RecoveryEmail] userIndex sync ✅');
-                } catch(e) {
-                    console.error('[RecoveryEmail] userIndex sync failed:', e.message);
-                }
-            }
         } else {
             console.log('[RecoveryEmail] No recovery email in DB yet');
         }
