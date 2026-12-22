@@ -1,7 +1,9 @@
-const CACHE_NAME = 'workflow-pro-v3.8';
+const CACHE_NAME = 'workflow-pro-v3.9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './style.css',
+  './app.js',
   './manifest.json',
   'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap',
   'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js',
