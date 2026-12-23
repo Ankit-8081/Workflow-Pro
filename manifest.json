@@ -13,7 +13,7 @@
       "sizes": "512x512"
     }
   ],
-  "start_url": "./index.html",
+  "start_url": "./",
   "background_color": "#27ae60",
   "display": "standalone",
   "scope": "./",

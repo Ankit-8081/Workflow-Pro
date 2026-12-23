@@ -1,7 +1,6 @@
-const CACHE_NAME = 'workflow-pro-v3.9';
+const CACHE_NAME = 'workflow-pro-v4.0';
 const ASSETS_TO_CACHE = [
   './',
-  './index.html',
   './style.css',
   './app.js',
   './manifest.json',
@@ -117,7 +116,7 @@ self.addEventListener('fetch', (event) => {
           
           // If requesting HTML and nothing cached, return offline page
           if (request.headers.get('accept').includes('text/html')) {
-            return caches.match('./index.html');
+            return caches.match('./');
           }
         });
       })
